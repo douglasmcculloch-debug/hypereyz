@@ -157,16 +157,16 @@
 
   function defaultMedicalProfile() {
     return {
-      emergencyName: 'Jordan Morgan',
-      emergencyPhone: '(555) 234-8891',
-      insuranceProvider: 'BlueHorizon Health PPO',
-      insuranceMemberId: 'BHZ-904821-01',
-      bloodType: 'O+',
-      primaryPhysician: 'Dr. Elena Vance, MD',
-      preferredPharmacy: 'Valley Care Pharmacy',
-      allergies: ['Penicillin', 'Shellfish'],
-      conditions: ['Mild Hypertension', 'Seasonal Allergies'],
-      updatedAt: new Date().toISOString()
+      emergencyName: '',
+      emergencyPhone: '',
+      insuranceProvider: '',
+      insuranceMemberId: '',
+      bloodType: '',
+      primaryPhysician: '',
+      preferredPharmacy: '',
+      allergies: [],
+      conditions: [],
+      updatedAt: ''
     };
   }
 
@@ -174,11 +174,25 @@
     return {
       aiMode: 'local', // 'local' | 'gemini'
       geminiApiKey: '',
-      geminiModel: 'gemini-3.5-flash',
+      geminiModel: 'gemini-3.5-flash-lite',
       theme: 'light',
       palette: 'mist', // 'mist' | 'sage' | 'sand' | 'slate' | 'mono' | 'clay'
       maskSensitiveNumbers: false,
-      smartGlassesAutoRoute: true
+      smartGlassesAutoRoute: true,
+      tabOrder: [
+        'vault',
+        'assistant',
+        'projects',
+        'events',
+        'documents',
+        'medical',
+        'notes',
+        'receipts',
+        'travels',
+        'shopping',
+        'coupons',
+        'glasses'
+      ]
     };
   }
 
@@ -363,34 +377,37 @@
   }
 
   async function initAndSeedIfEmpty() {
-    const initialized = await getKV('vault_initialized_v1', false);
-    const existing = await getAllItems();
-    if (!initialized && existing.length === 0) {
-      const seeds = createSeedItems();
-      for (const item of seeds) {
-        await saveItem(item);
+    const purged = await getKV('demo_purged_v2', false);
+    let existing = await getAllItems();
+
+    // One-time cleanup: remove any previously seeded demo items while preserving 100% of the user's real items
+    if (!purged) {
+      for (const item of existing) {
+        if (item && typeof item.id === 'string' && item.id.startsWith('seed_')) {
+          await deleteItem(item.id);
+        }
       }
-      await setKV('medicalProfile', defaultMedicalProfile());
-      await setKV('settings', defaultSettings());
+      const existingProfile = await getKV('medicalProfile', null);
+      if (existingProfile && existingProfile.emergencyName === 'Jordan Morgan' && existingProfile.insuranceMemberId === 'BHZ-904821-01') {
+        await setKV('medicalProfile', defaultMedicalProfile());
+      }
+      await setKV('demo_purged_v2', true);
       await setKV('vault_initialized_v1', true);
+      existing = await getAllItems();
     }
+
     const profile = await getKV('medicalProfile', defaultMedicalProfile());
     const settings = await getKV('settings', defaultSettings());
-    const items = await getAllItems();
     const chats = await getKV('chatHistory', []);
-    return { items, profile, settings, chats };
+    return { items: existing, profile, settings, chats };
   }
 
-  async function resetDemoData() {
+  async function clearVault() {
     await clearAllItems();
-    const seeds = createSeedItems();
-    for (const item of seeds) {
-      await saveItem(item);
-    }
     const profile = defaultMedicalProfile();
     await setKV('medicalProfile', profile);
     await setKV('chatHistory', []);
-    return { items: seeds, profile };
+    return { items: [], profile };
   }
 
   async function exportBackup() {
@@ -432,7 +449,7 @@
     setKV,
     defaultMedicalProfile,
     defaultSettings,
-    resetDemoData,
+    clearVault,
     exportBackup,
     importBackup
   };
