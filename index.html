@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperEyz — Intelligent Visual Vault</title>
+  <meta name="description" content="A calm, intelligent visual vault that organizes screenshots, camera photos, smart glasses captures, pill bottles, flyers, and documents." />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css?v=7" />
+</head>
+<body data-palette="mist">
+  <div class="site-shell">
+    <!-- Slim Top Utility Strip (inspired by editorial header) -->
+    <div class="utility-strip">
+      <div class="utility-inner">
+        <span class="utility-status" id="engineStatusText">Local OCR Active · Press Ctrl+V to paste any screenshot</span>
+        <div class="utility-controls">
+          <div class="palette-swatches" id="paletteSwatches" aria-label="Color theme">
+            <button type="button" class="palette-swatch" data-palette="mist" style="--sw:#9ec2cd" title="Nordic Mist"></button>
+            <button type="button" class="palette-swatch" data-palette="sage" style="--sw:#9eb59c" title="Sage Stone"></button>
+            <button type="button" class="palette-swatch" data-palette="sand" style="--sw:#cdbba6" title="Warm Sand"></button>
+            <button type="button" class="palette-swatch" data-palette="slate" style="--sw:#97afc7" title="Coastal Slate"></button>
+            <button type="button" class="palette-swatch" data-palette="mono" style="--sw:#6b7280" title="Monochrome"></button>
+            <button type="button" class="palette-swatch" data-palette="clay" style="--sw:#c9a390" title="Soft Clay"></button>
+          </div>
+          <span class="utility-sep"></span>
+          <button type="button" class="utility-link" id="themeToggleBtn">Dark</button>
+          <button type="button" class="utility-link" id="openSettingsBtn">Settings</button>
+          <button type="button" class="utility-link" id="exportVaultBtn">Backup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Editorial Top Navigation -->
+    <header class="site-header">
+      <div class="header-inner">
+        <button type="button" class="brand-btn" id="brandHomeBtn">
+          <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span class="brand-wordmark">HyperEyz</span>
+        </button>
+
+        <nav class="top-nav" id="topNav" aria-label="Primary">
+          <button type="button" class="nav-tab active" data-view="vault">Vault <span class="tab-count" id="badge-vault"></span></button>
+          <button type="button" class="nav-tab" data-view="medical">Medical <span class="tab-count" id="badge-medical"></span></button>
+          <button type="button" class="nav-tab" data-view="events">Events <span class="tab-count" id="badge-events"></span></button>
+          <button type="button" class="nav-tab" data-view="documents">Documents <span class="tab-count" id="badge-documents"></span></button>
+          <button type="button" class="nav-tab" data-view="receipts">Receipts <span class="tab-count" id="badge-receipts"></span></button>
+          <button type="button" class="nav-tab" data-view="glasses">Glasses &amp; Memos <span class="tab-count" id="badge-glasses"></span></button>
+          <button type="button" class="nav-tab" data-view="assistant">Ask AI</button>
+        </nav>
+
+        <div class="header-actions">
+          <div class="search-field">
+            <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="search-input"
+              placeholder="Search vault..."
+              autocomplete="off"
+            />
+            <button type="button" class="search-clear hidden" id="clearSearchBtn" aria-label="Clear search">&times;</button>
+          </div>
+          <button type="button" class="icon-pill-btn" id="topbarCameraBtn" title="Live Camera Capture" aria-label="Camera">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </button>
+          <button type="button" class="btn btn-primary" id="topbarAddBtn">+ Add</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live OCR Progress Strip -->
+    <div class="processing-banner hidden" id="processingBanner">
+      <div class="processing-inner">
+        <div class="processing-spinner"></div>
+        <span class="processing-title" id="processingTitle">Analyzing capture...</span>
+        <div class="processing-bar-track">
+          <div class="processing-bar-fill" id="processingBarFill" style="width: 15%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main View Content -->
+    <main class="page-main" id="mainContent"></main>
+
+    <!-- Quiet Footer -->
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>HyperEyz — Private, local-first visual vault</span>
+        <span>Drop images anywhere · Press Ctrl+V to paste · Ctrl+K to search</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Full-Window Drag & Drop Overlay -->
+  <div class="global-drop-overlay hidden" id="globalDropOverlay">
+    <div class="drop-overlay-card">
+      <h2>Drop images to file automatically</h2>
+      <p>Pill bottles route to Medical · Flyers route to Events · IDs &amp; policies route to Documents · Receipts route to Receipts.</p>
+    </div>
+  </div>
+
+  <!-- Capture & Camera Modal -->
+  <div class="modal-backdrop hidden" id="captureModal">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="captureModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="captureModalTitle">Add to Vault</h2>
+          <p class="modal-sub">Upload, snap with camera, batch-import from smart glasses, or write a memo.</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="captureModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="mode-tabs" id="captureModeTabs">
+          <button type="button" class="mode-tab active" data-mode="upload">Upload / Drop</button>
+          <button type="button" class="mode-tab" data-mode="camera">Camera</button>
+          <button type="button" class="mode-tab" data-mode="glasses">Smart Glasses</button>
+          <button type="button" class="mode-tab" data-mode="memo">Memo</button>
+        </div>
+
+        <!-- Upload / Drop -->
+        <div class="capture-pane" id="pane-upload">
+          <div class="hint-row" id="modalHintPills">
+            <span class="hint-label">Hint</span>
+            <button type="button" class="pill active" data-hint="auto">Auto-Detect</button>
+            <button type="button" class="pill" data-hint="screenshot">Screenshot</button>
+            <button type="button" class="pill" data-hint="photo">Photo</button>
+            <button type="button" class="pill" data-hint="calendar">Event Flyer</button>
+          </div>
+
+          <div class="dropzone" id="modalDropzone">
+            <input type="file" id="modalFileInput" accept="image/*" multiple hidden />
+            <div class="dropzone-title">Drop images here or <span class="text-link">browse files</span></div>
+            <div class="dropzone-sub">JPG, PNG, WebP · Single or multi-file batch · Or paste with Ctrl+V</div>
+          </div>
+
+          <div class="sample-links-row">
+            <span>Test live OCR:</span>
+            <button type="button" class="inline-link" id="demoPillBtn">Pill Bottle</button>
+            <span>·</span>
+            <button type="button" class="inline-link" id="demoFlyerBtn">Town Fair Flyer</button>
+            <span>·</span>
+            <button type="button" class="inline-link" id="demoInsuranceBtn">Insurance Card</button>
+            <span>·</span>
+            <button type="button" class="inline-link" id="demoReceiptBtn">Receipt</button>
+          </div>
+        </div>
+
+        <!-- Live Camera -->
+        <div class="capture-pane hidden" id="pane-camera">
+          <div class="camera-stage">
+            <video id="cameraVideo" autoplay playsinline muted class="camera-video hidden"></video>
+            <img id="cameraPreviewImg" alt="Captured preview" class="camera-preview hidden" />
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <p id="cameraStatusMsg">Enable your camera to photograph a pill bottle, flyer, ID, or receipt.</p>
+              <div class="camera-fallback-actions">
+                <button type="button" class="btn btn-primary" id="startCameraBtn">Enable Camera</button>
+                <label class="btn btn-outline">
+                  Use Device Camera
+                  <input type="file" id="mobileCameraInput" accept="image/*" capture="environment" hidden />
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="camera-controls hidden" id="cameraControls">
+            <button type="button" class="btn btn-outline" id="flipCameraBtn">Switch Camera</button>
+            <button type="button" class="btn btn-primary" id="snapPhotoBtn">Capture Photo</button>
+            <button type="button" class="btn btn-ghost" id="stopCameraBtn">Stop</button>
+          </div>
+          <div class="camera-review-controls hidden" id="cameraReviewControls">
+            <button type="button" class="btn btn-outline" id="retakePhotoBtn">Retake</button>
+            <button type="button" class="btn btn-primary" id="confirmSnapBtn">Analyze &amp; File</button>
+          </div>
+        </div>
+
+        <!-- Smart Glasses Batch -->
+        <div class="capture-pane hidden" id="pane-glasses">
+          <p class="pane-intro">Import a batch of photos captured from Ray-Ban Meta or smart glasses. Each image is scanned in order and routed automatically to Medical, Events, Documents, Receipts, or Memos.</p>
+          <div class="dropzone" id="glassesDropzone">
+            <input type="file" id="glassesFileInput" accept="image/*" multiple hidden />
+            <div class="dropzone-title">Drop smart glasses batch or <span class="text-link">select multiple images</span></div>
+            <div class="dropzone-sub">Tagged automatically as Smart Glasses POV</div>
+          </div>
+          <div class="sample-links-row" style="justify-content:flex-end">
+            <button type="button" class="inline-link" id="simulateGlassesBatchBtn">Simulate 2-photo glasses sync (Pill Bottle + Fair Flyer)</button>
+          </div>
+        </div>
+
+        <!-- Text / Voice Memo -->
+        <div class="capture-pane hidden" id="pane-memo">
+          <form id="memoForm" class="stack-form">
+            <div class="form-group">
+              <label for="memoTitle">Title (optional)</label>
+              <input type="text" id="memoTitle" class="input" placeholder="Auto-generated if left blank" />
+            </div>
+            <div class="form-group">
+              <div class="label-row">
+                <label for="memoContent">Content</label>
+                <button type="button" class="inline-link" id="voiceDictateBtn">Voice dictate</button>
+              </div>
+              <textarea id="memoContent" class="input textarea" rows="5" placeholder="Write or dictate a note, prescription detail, event date, or reminder..." required></textarea>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="memoSource">Source</label>
+                <select id="memoSource" class="input">
+                  <option value="memo">Memo</option>
+                  <option value="smart_glasses">Smart Glasses Voice Note</option>
+                  <option value="event">Calendar Event</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="memoTags">Tags</label>
+                <input type="text" id="memoTags" class="input" placeholder="home, reminder, travel" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" data-close-modal="captureModal">Cancel</button>
+              <button type="submit" class="btn btn-primary">Save &amp; Index</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Item Detail & Editor Modal -->
+  <div class="modal-backdrop hidden" id="detailModal">
+    <div class="modal modal-xl" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="subtle-tag" id="detailCatBadge">Category</span>
+          <h2 id="detailModalTitle">Item Title</h2>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="detailModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Settings</h2>
+          <p class="modal-sub">All data is stored locally in your browser's IndexedDB.</p>
+        </div>
+        <button type="button" class="close-btn" data-close-modal="settingsModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="settingsForm" class="stack-form">
+          <div class="form-group">
+            <label for="settingPalette">Color Palette</label>
+            <select id="settingPalette" class="input">
+              <option value="mist">Nordic Mist (Soft Glacier Blue)</option>
+              <option value="sage">Sage Stone (Muted Sage)</option>
+              <option value="sand">Warm Sand (Linen &amp; Espresso)</option>
+              <option value="slate">Coastal Slate (Steel Blue)</option>
+              <option value="mono">Pure Monochrome (Gallery White)</option>
+              <option value="clay">Soft Clay (Muted Terracotta)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="settingAiMode">Extraction Engine</label>
+            <select id="settingAiMode" class="input">
+              <option value="local">Built-in Local OCR (Tesseract.js — Free, best for flat screenshots &amp; flyers)</option>
+              <option value="gemini">Gemini Vision AI (Recommended — reads rotated passports, curved pill bottles &amp; multi-bottle photos)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="settingGeminiKey">Gemini API Key (stored locally only)</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="password" id="settingGeminiKey" class="input" placeholder="Paste AIza... key to activate Gemini Vision" autocomplete="off" />
+              <button type="button" class="btn btn-ghost btn-sm" id="toggleGeminiKeyVisBtn">Show</button>
+              <button type="button" class="btn btn-primary btn-sm" id="testGeminiKeyBtn">Test Key</button>
+            </div>
+            <div id="geminiTestResult" class="test-key-banner hidden"></div>
+            <small id="geminiTestStatus" style="font-size:0.76rem;color:var(--ink-muted)">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--ink)">aistudio.google.com/apikey</a>. Pasting a key automatically enables Gemini Vision.</small>
+          </div>
+          <div class="form-group checkbox-row">
+            <label>
+              <input type="checkbox" id="settingMaskSensitive" />
+              Mask document &amp; Rx numbers on cards
+            </label>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="data-btn-row">
+            <button type="button" class="btn btn-outline btn-sm" id="settingsExportBtn">Export JSON Backup</button>
+            <label class="btn btn-outline btn-sm">
+              Import Backup
+              <input type="file" id="importBackupInput" accept="application/json" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetDemoBtn">Reset Demo Data</button>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Print-Only Medical Summary -->
+  <div class="print-only-sheet" id="printMedicalSheet"></div>
+
+  <script src="sample-generator.js?v=7"></script>
+  <script src="db.js?v=7"></script>
+  <script src="ocr-engine.js?v=7"></script>
+  <script src="assistant.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+</body>
+</html>
