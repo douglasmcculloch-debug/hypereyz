@@ -4,29 +4,90 @@
   const DB = window.HyperEyzDB;
   const OCR = window.HyperEyzOCR;
   const AI = window.HyperEyzAssistant;
-  const Samples = window.HyperEyzSamples;
 
   const DOC_TYPES = [
     'All Types',
     'Passport',
-    "Driver's License",
     'ID Card',
+    "Driver's License",
     'Professional License',
     'Vehicle Registration',
     'Health Insurance',
     'Home Insurance',
     'Auto Insurance',
     'Life Insurance',
-    'Registration'
+    'Warranty',
+    'Registration',
+    'Legal / Tax',
+    'Other'
   ];
 
   const CATEGORY_META = {
-    medical: { label: 'Medical', view: 'medical' },
-    event: { label: 'Possible Event', view: 'events' },
-    document: { label: 'Document', view: 'documents' },
-    receipt: { label: 'Receipt', view: 'receipts' },
-    memo: { label: 'Memo', view: 'glasses' }
+    medical:  { label: 'Medical',        view: 'medical' },
+    event:    { label: 'Calendar Event', view: 'events' },
+    document: { label: 'Document',       view: 'documents' },
+    receipt:  { label: 'Receipt',        view: 'receipts' },
+    project:  { label: 'Project',        view: 'projects' },
+    travel:   { label: 'Travel',         view: 'travels' },
+    shopping: { label: 'Shopping',       view: 'shopping' },
+    coupon:   { label: 'Coupon',         view: 'coupons' },
+    memo:     { label: 'Note',           view: 'notes' }
   };
+
+  const GRIP_SVG = `<svg width="10" height="12" viewBox="0 0 10 12" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="2" r="1.1"/><circle cx="7.5" cy="2" r="1.1"/><circle cx="2.5" cy="6" r="1.1"/><circle cx="7.5" cy="6" r="1.1"/><circle cx="2.5" cy="10" r="1.1"/><circle cx="7.5" cy="10" r="1.1"/></svg>`;
+
+  const ORG_TABS = {
+    vault: {
+      id: 'vault', label: 'Vault',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>`
+    },
+    assistant: {
+      id: 'assistant', label: 'Assistant',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3z"/><path d="M19 3v3M20.5 4.5h-3M5 18v2M6 19H4"/></svg>`
+    },
+    projects: {
+      id: 'projects', label: 'Projects',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 12 12 17 22 12"/><polyline points="2 17 12 22 22 17"/></svg>`
+    },
+    events: {
+      id: 'events', label: 'Calendar',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+    },
+    documents: {
+      id: 'documents', label: 'Documents',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`
+    },
+    medical: {
+      id: 'medical', label: 'Medical',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+    },
+    notes: {
+      id: 'notes', label: 'Notes',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/></svg>`
+    },
+    receipts: {
+      id: 'receipts', label: 'Receipts',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><path d="M14 8H10.5a1.5 1.5 0 0 0 0 3h3a1.5 1.5 0 0 1 0 3H10"/><line x1="12" y1="6.5" x2="12" y2="15.5"/></svg>`
+    },
+    travels: {
+      id: 'travels', label: 'Travels',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`
+    },
+    shopping: {
+      id: 'shopping', label: 'Shopping',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`
+    },
+    coupons: {
+      id: 'coupons', label: 'Coupons',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`
+    },
+    glasses: {
+      id: 'glasses', label: 'Glasses',
+      icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="14" r="4"/><circle cx="18" cy="14" r="4"/><path d="M10 14h4"/><path d="M2 14l2-7h2"/><path d="M22 14l-2-7h-2"/></svg>`
+    }
+  };
+
+  const DEFAULT_TAB_ORDER = Object.keys(ORG_TABS);
 
   const VALID_PALETTES = new Set(['mist', 'sage', 'sand', 'slate', 'mono', 'clay']);
 
@@ -38,6 +99,8 @@
     chatMessages: [],
     searchQuery: '',
 
+    reorderMode: false,
+    dragTabId: null,
     vaultCategoryFilter: 'all',
     modalCaptureHint: 'auto',
     docStatusFilter: 'all',
@@ -137,21 +200,101 @@
     }
   }
 
-  function updateNavCounts() {
-    const active = state.items.filter((i) => !i.archived);
-    const setCount = (id, n) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = n > 0 ? String(n) : '';
-    };
-    setCount('badge-vault', active.length);
-    setCount('badge-medical', active.filter((i) => i.category === 'medical').length);
-    setCount('badge-events', active.filter((i) => i.category === 'event').length);
-    setCount('badge-documents', active.filter((i) => i.category === 'document').length);
-    setCount('badge-receipts', active.filter((i) => i.category === 'receipt').length);
-    setCount('badge-glasses', active.filter((i) => i.category === 'memo' || i.sourceType === 'smart_glasses').length);
+  function getOrderedTabIds() {
+    const saved = Array.isArray(state.settings.tabOrder) ? state.settings.tabOrder : [];
+    const validSaved = saved.filter((id) => ORG_TABS[id]);
+    const missing = DEFAULT_TAB_ORDER.filter((id) => !validSaved.includes(id));
+    return [...validSaved, ...missing];
+  }
 
-    document.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.view === state.view);
+  function countForTab(tabId, active) {
+    switch (tabId) {
+      case 'vault': return active.length;
+      case 'medical': return active.filter((i) => i.category === 'medical').length;
+      case 'events': return active.filter((i) => i.category === 'event').length;
+      case 'documents': return active.filter((i) => i.category === 'document').length;
+      case 'receipts': return active.filter((i) => i.category === 'receipt').length;
+      case 'projects': return active.filter((i) => i.category === 'project').length;
+      case 'notes': return active.filter((i) => i.category === 'memo').length;
+      case 'travels': return active.filter((i) => i.category === 'travel').length;
+      case 'shopping': return active.filter((i) => i.category === 'shopping').length;
+      case 'coupons': return active.filter((i) => i.category === 'coupon').length;
+      case 'glasses': return active.filter((i) => i.sourceType === 'smart_glasses').length;
+      default: return 0;
+    }
+  }
+
+  function updateNavCounts() {
+    const nav = document.getElementById('orgTabs');
+    const dockWrap = document.getElementById('orgDockWrap');
+    const reorderBar = document.getElementById('orgReorderBar');
+    if (!nav) return;
+
+    dockWrap.classList.toggle('reordering', state.reorderMode);
+    reorderBar.classList.toggle('hidden', !state.reorderMode);
+
+    const active = state.items.filter((i) => !i.archived);
+    const order = getOrderedTabIds();
+
+    nav.innerHTML = order
+      .map((id) => {
+        const tab = ORG_TABS[id];
+        const cnt = countForTab(id, active);
+        return `
+          <button
+            type="button"
+            class="org-tab ${state.view === id && !state.reorderMode ? 'active' : ''}"
+            data-view="${esc(id)}"
+            draggable="${state.reorderMode ? 'true' : 'false'}"
+          >
+            <span class="org-tab-grip">${GRIP_SVG}</span>
+            ${cnt > 0 ? `<span class="org-tab-count">${cnt}</span>` : ''}
+            <span class="org-tab-icon">${tab.icon}</span>
+            <span class="org-tab-label">${esc(tab.label)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    nav.querySelectorAll('.org-tab').forEach((btn) => {
+      const id = btn.dataset.view;
+      btn.onclick = () => {
+        if (state.reorderMode) return;
+        setView(id);
+      };
+
+      if (state.reorderMode) {
+        btn.addEventListener('dragstart', (e) => {
+          state.dragTabId = id;
+          btn.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', id);
+        });
+        btn.addEventListener('dragend', () => {
+          state.dragTabId = null;
+          nav.querySelectorAll('.org-tab').forEach((b) => b.classList.remove('dragging', 'drag-over'));
+        });
+        btn.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (state.dragTabId && state.dragTabId !== id) btn.classList.add('drag-over');
+        });
+        btn.addEventListener('dragleave', () => btn.classList.remove('drag-over'));
+        btn.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const fromId = state.dragTabId || e.dataTransfer.getData('text/plain');
+          if (!fromId || fromId === id) return;
+          const nextOrder = getOrderedTabIds();
+          const fromIdx = nextOrder.indexOf(fromId);
+          const toIdx = nextOrder.indexOf(id);
+          if (fromIdx < 0 || toIdx < 0) return;
+          nextOrder.splice(fromIdx, 1);
+          nextOrder.splice(toIdx, 0, fromId);
+          state.settings.tabOrder = nextOrder;
+          await DB.setKV('settings', state.settings);
+          updateNavCounts();
+        });
+      }
     });
   }
 
@@ -387,6 +530,36 @@
           ${ex.receiptDate ? `<div class="card-meta-line">${esc(formatDateNice(ex.receiptDate))}</div>` : ''}
         </div>
       `;
+    } else if (item.category === 'coupon') {
+      const days = OCR.daysUntil(ex.expiryDate);
+      let statusLine = '';
+      if (days !== null) {
+        const dotCls = days < 0 ? 'expired' : days <= 14 ? 'soon' : '';
+        statusLine = `<div class="status-line"><span><span class="status-dot-inline ${dotCls}"></span>Exp: ${esc(formatDateNice(ex.expiryDate))}</span><span>${days < 0 ? 'Expired' : `${days}d left`}</span></div>`;
+      }
+      bodyMeta = `
+        ${statusLine}
+        <div class="card-meta-list">
+          ${ex.offer ? `<div class="card-meta-line"><strong>${esc(ex.offer)}</strong></div>` : ''}
+          ${ex.promoCode ? `<div class="card-meta-line mono-text">Code: ${esc(ex.promoCode)}</div>` : ''}
+        </div>
+      `;
+    } else if (item.category === 'travel') {
+      bodyMeta = `
+        <div class="card-meta-list">
+          ${ex.travelDate ? `<div class="card-meta-line"><strong>${esc(formatDateNice(ex.travelDate))}</strong>${ex.destination ? ` · ${esc(ex.destination)}` : ''}</div>` : ''}
+          ${ex.confirmationNumber ? `<div class="card-meta-line mono-text">Conf: ${esc(ex.confirmationNumber)}</div>` : ''}
+          ${ex.summary ? `<div class="card-meta-line">${esc(ex.summary)}</div>` : ''}
+        </div>
+      `;
+    } else if (item.category === 'shopping') {
+      const pr = Number(ex.price);
+      bodyMeta = `
+        <div class="card-meta-list">
+          ${pr > 0 ? `<div class="card-meta-line"><strong>$${pr.toFixed(2)}</strong>${ex.store ? ` · ${esc(ex.store)}` : ''}</div>` : ''}
+          ${ex.summary ? `<div class="card-meta-line">${esc(ex.summary)}</div>` : ''}
+        </div>
+      `;
     } else {
       bodyMeta = `
         <div class="card-meta-list">
@@ -423,20 +596,95 @@
       case 'events': renderEventsView(); break;
       case 'documents': renderDocumentsView(); break;
       case 'receipts': renderReceiptsView(); break;
+      case 'projects': renderGenericCategoryView('project', 'Projects', 'DIY, Home & Work', 'Save paint codes, measurements, ideas, specs, and project reference photos.'); break;
+      case 'notes': renderGenericCategoryView('memo', 'Notes', 'Memos & Quick Captures', 'Searchable notes, whiteboard photos, and quick visual reminders.'); break;
+      case 'travels': renderGenericCategoryView('travel', 'Travels', 'Trips & Itineraries', 'Boarding passes, hotel confirmations, rental cars, and trip screenshots.'); break;
+      case 'shopping': renderGenericCategoryView('shopping', 'Shopping', 'Products & Wishlists', 'Product photos, price tags, online order screenshots, and gift ideas.'); break;
+      case 'coupons': renderGenericCategoryView('coupon', 'Coupons', 'Offers & Promo Codes', 'Store coupons, promo codes, and gift cards with expiration tracking.'); break;
       case 'glasses': renderGlassesView(); break;
       case 'assistant': renderAssistantView(); break;
       default: renderVaultHome();
     }
   }
 
-  // 1. ALL VAULT (HOME) — Calm editorial hero + clean solid-corner gallery
+  function renderGenericCategoryView(catKey, title, eyebrow, subtitle) {
+    const list = state.items.filter((i) => !i.archived && i.category === catKey && matchesSearch(i));
+    mainContent.innerHTML = `
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">${esc(eyebrow)}</div>
+            <h1 class="section-title">${esc(title)}</h1>
+            <p class="section-subtitle">${esc(subtitle)}</p>
+          </div>
+          <div class="section-actions">
+            ${catKey === 'memo' ? '<button type="button" class="btn btn-outline" id="genNewMemoBtn">New Note</button>' : ''}
+            <button type="button" class="btn btn-primary" id="genAddBtn">+ Add Capture</button>
+          </div>
+        </div>
+        ${
+          list.length
+            ? `<div class="cards-grid">${list.map((it) => renderCardHtml(it)).join('')}</div>`
+            : `<div class="empty-state">
+                <h3>No ${esc(title.toLowerCase())} saved yet</h3>
+                <p>${esc(subtitle)}</p>
+                <button type="button" class="btn btn-primary" id="genEmptyAddBtn">+ Add to ${esc(title)}</button>
+              </div>`
+        }
+      </div>
+    `;
+    document.getElementById('genAddBtn').onclick = () => openCaptureModal('upload');
+    const nm = document.getElementById('genNewMemoBtn');
+    if (nm) nm.onclick = () => openCaptureModal('memo');
+    const eb = document.getElementById('genEmptyAddBtn');
+    if (eb) eb.onclick = () => openCaptureModal(catKey === 'memo' ? 'memo' : 'upload');
+    bindCardClicks();
+  }
+
+  // 1. ALL VAULT (HOME) — Clean capture dropzone + organization tabs matching screenshot + additional categories
   function renderVaultHome() {
     const active = state.items.filter((i) => !i.archived);
-    const filtered = active.filter((item) => {
-      if (!matchesSearch(item)) return false;
-      if (state.vaultCategoryFilter === 'all') return true;
-      return item.category === state.vaultCategoryFilter;
+    const archivedItems = state.items.filter((i) => i.archived);
+    const expiringItems = active.filter((i) => {
+      const d = OCR.daysUntil(i.extracted && i.extracted.expiryDate);
+      return d !== null && d <= 90;
     });
+
+    const sourceList = state.vaultCategoryFilter === 'archived' ? archivedItems : active;
+    const filtered = sourceList.filter((item) => {
+      if (!matchesSearch(item)) return false;
+      const f = state.vaultCategoryFilter;
+      if (f === 'all' || f === 'archived') return true;
+      if (f === 'expiring') {
+        const d = OCR.daysUntil(item.extracted && item.extracted.expiryDate);
+        return d !== null && d <= 90;
+      }
+      if (f === 'smart_glasses') return item.sourceType === 'smart_glasses';
+      if (f === 'screenshot') return item.sourceType === 'screenshot';
+      if (DOC_TYPES.includes(f)) return item.category === 'document' && item.extracted?.docSubType === f;
+      return item.category === f;
+    });
+
+    const orgPills = [
+      { id: 'all', label: `All (${active.length})` },
+      { id: 'medical', label: 'Medical' },
+      { id: 'event', label: 'Possible Events' },
+      { id: 'document', label: 'Documents & IDs' },
+      { id: 'Passport', label: 'Passport' },
+      { id: "Driver's License", label: "Driver's License" },
+      { id: 'Professional License', label: 'Professional License' },
+      { id: 'ID Card', label: 'ID Card' },
+      { id: 'Vehicle Registration', label: 'Vehicle Registration' },
+      { id: 'Health Insurance', label: 'Health Insurance' },
+      { id: 'Auto Insurance', label: 'Auto Insurance' },
+      { id: 'Home Insurance', label: 'Home Insurance' },
+      { id: 'Life Insurance', label: 'Life Insurance' },
+      { id: 'Warranty', label: 'Warranty' },
+      { id: 'receipt', label: 'Receipts & Food' },
+      { id: 'smart_glasses', label: 'Smart Glasses' },
+      { id: 'screenshot', label: 'Screenshots' },
+      { id: 'memo', label: 'Memos' }
+    ];
 
     mainContent.innerHTML = `
       <section class="hero-band">
@@ -446,7 +694,7 @@
             <div class="dropzone" id="homeDropzone">
               <input type="file" id="homeFileInput" accept="image/*" multiple hidden />
               <div class="dropzone-title">Drop images here or <span class="text-link">click to upload</span></div>
-              <div class="dropzone-sub">Automatically extracts text, prescriptions, event dates, IDs &amp; receipt totals</div>
+              <div class="dropzone-sub">Automatically extracts text, prescriptions, event dates, IDs, licenses &amp; receipt totals</div>
             </div>
             <div class="hero-bar-footer">
               <div class="hero-actions">
@@ -454,16 +702,7 @@
                 <button type="button" class="btn btn-outline btn-sm" id="heroGlassesBtn">Smart Glasses Batch</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="heroMemoBtn">New Memo</button>
               </div>
-              <div class="sample-links-row" style="margin-top:0">
-                <span>Try live OCR:</span>
-                <button type="button" class="inline-link" id="homeDemoPill">Pill Bottle</button>
-                <span>·</span>
-                <button type="button" class="inline-link" id="homeDemoFlyer">Fair Flyer</button>
-                <span>·</span>
-                <button type="button" class="inline-link" id="homeDemoInsurance">Insurance Card</button>
-                <span>·</span>
-                <button type="button" class="inline-link" id="homeDemoReceipt">Receipt</button>
-              </div>
+              <span class="subtle-tag">Paste screenshot anytime with Ctrl+V</span>
             </div>
           </div>
         </div>
@@ -473,11 +712,8 @@
         <div class="filter-bar">
           <div class="pill-group">
             <button type="button" class="pill ${state.vaultCategoryFilter === 'all' ? 'active' : ''}" data-vcat="all">All (${active.length})</button>
-            <button type="button" class="pill ${state.vaultCategoryFilter === 'medical' ? 'active' : ''}" data-vcat="medical">Medical</button>
-            <button type="button" class="pill ${state.vaultCategoryFilter === 'event' ? 'active' : ''}" data-vcat="event">Possible Events</button>
-            <button type="button" class="pill ${state.vaultCategoryFilter === 'document' ? 'active' : ''}" data-vcat="document">Documents</button>
-            <button type="button" class="pill ${state.vaultCategoryFilter === 'receipt' ? 'active' : ''}" data-vcat="receipt">Receipts</button>
-            <button type="button" class="pill ${state.vaultCategoryFilter === 'memo' ? 'active' : ''}" data-vcat="memo">Memos</button>
+            <button type="button" class="pill ${state.vaultCategoryFilter === 'expiring' ? 'active' : ''}" data-vcat="expiring">Expiring Soon (${expiringItems.length})</button>
+            <button type="button" class="pill ${state.vaultCategoryFilter === 'archived' ? 'active' : ''}" data-vcat="archived">Archived (${archivedItems.length})</button>
           </div>
           ${
             state.searchQuery
@@ -490,9 +726,9 @@
           filtered.length
             ? `<div class="cards-grid">${filtered.map((item) => renderCardHtml(item)).join('')}</div>`
             : `<div class="empty-state">
-                <h3>Nothing matches your view</h3>
-                <p>Drop a screenshot, pill bottle photo, or flyer above to add it to your vault.</p>
-                <button type="button" class="btn btn-primary" id="emptyUploadBtn">Add Capture</button>
+                <h3>${active.length === 0 ? 'Your vault is ready' : 'No items in this category'}</h3>
+                <p>${active.length === 0 ? 'Drop a photo, screenshot, passport, pill bottle, or flyer above to start organizing automatically.' : 'Upload an image or switch categories above to view your saved items.'}</p>
+                <button type="button" class="btn btn-primary" id="emptyUploadBtn">+ Add Capture</button>
               </div>`
         }
       </div>
@@ -519,11 +755,6 @@
       dz.classList.remove('dragover');
       if (e.dataTransfer.files.length) processImageFiles(e.dataTransfer.files);
     };
-
-    document.getElementById('homeDemoPill').onclick = () => runDemoSample('pill');
-    document.getElementById('homeDemoFlyer').onclick = () => runDemoSample('flyer');
-    document.getElementById('homeDemoInsurance').onclick = () => runDemoSample('insurance');
-    document.getElementById('homeDemoReceipt').onclick = () => runDemoSample('receipt');
 
     mainContent.querySelectorAll('[data-vcat]').forEach((btn) => {
       btn.onclick = () => { state.vaultCategoryFilter = btn.dataset.vcat; renderVaultHome(); };
@@ -557,7 +788,6 @@
           </div>
           <div class="section-actions">
             <button type="button" class="btn btn-outline" id="printMedicalSummaryBtn">Print Summary</button>
-            <button type="button" class="btn btn-outline" id="medScanDemoBtn">Test Pill Bottle</button>
             <button type="button" class="btn btn-primary" id="medAddBtn">Scan Pill Bottle</button>
           </div>
         </div>
@@ -661,7 +891,6 @@
     `;
 
     document.getElementById('medAddBtn').onclick = () => openCaptureModal('camera');
-    document.getElementById('medScanDemoBtn').onclick = () => runDemoSample('pill');
     document.getElementById('printMedicalSummaryBtn').onclick = printMedicalSummary;
     const emptyScan = document.getElementById('emptyScanPillBtn');
     if (emptyScan) emptyScan.onclick = () => openCaptureModal('camera');
@@ -786,7 +1015,6 @@
             <p class="section-subtitle">Flyers captured on the go are OCR'd with dates, venue, and one-click calendar export.</p>
           </div>
           <div class="section-actions">
-            <button type="button" class="btn btn-outline" id="evDemoFlyerBtn">Test Fair Flyer</button>
             <button type="button" class="btn btn-primary" id="evAddBtn">Snap Flyer</button>
           </div>
         </div>
@@ -842,16 +1070,15 @@
             : `<div class="empty-state">
                 <h3>No events in this filter</h3>
                 <p>Snap any community flyer or poster and HyperEyz will extract dates and venue details automatically.</p>
-                <button type="button" class="btn btn-primary" id="evEmptyDemoBtn">Try Sample Flyer</button>
+                <button type="button" class="btn btn-primary" id="evEmptyAddBtn">Snap Flyer</button>
               </div>`
         }
       </div>
     `;
 
     document.getElementById('evAddBtn').onclick = () => openCaptureModal('camera');
-    document.getElementById('evDemoFlyerBtn').onclick = () => runDemoSample('flyer');
-    const emptyDemo = document.getElementById('evEmptyDemoBtn');
-    if (emptyDemo) emptyDemo.onclick = () => runDemoSample('flyer');
+    const emptyEvAdd = document.getElementById('evEmptyAddBtn');
+    if (emptyEvAdd) emptyEvAdd.onclick = () => openCaptureModal('camera');
 
     mainContent.querySelectorAll('[data-evf]').forEach((b) => {
       b.onclick = () => { state.eventStatusFilter = b.dataset.evf; renderEventsView(); };
@@ -980,7 +1207,6 @@
             <p class="section-subtitle">${receipts.length} receipt${receipts.length === 1 ? '' : 's'} · Total tracked: <strong>$${totalSpend.toFixed(2)}</strong></p>
           </div>
           <div class="section-actions">
-            <button type="button" class="btn btn-outline" id="recDemoBtn">Test Receipt</button>
             <button type="button" class="btn btn-primary" id="recAddBtn">Scan Receipt</button>
           </div>
         </div>
@@ -997,7 +1223,6 @@
       </div>
     `;
 
-    document.getElementById('recDemoBtn').onclick = () => runDemoSample('receipt');
     document.getElementById('recAddBtn').onclick = () => openCaptureModal('camera');
     const eb = document.getElementById('recEmptyAddBtn');
     if (eb) eb.onclick = () => openCaptureModal('camera');
@@ -1290,11 +1515,15 @@
             <div class="form-group"><label>Title</label><input class="input" id="ed_title" value="${esc(item.title)}" required /></div>
             <div class="form-group"><label>Category</label>
               <select class="input" id="ed_category">
-                <option value="medical" ${item.category === 'medical' ? 'selected' : ''}>Medical</option>
-                <option value="event" ${item.category === 'event' ? 'selected' : ''}>Possible Events</option>
+                <option value="project" ${item.category === 'project' ? 'selected' : ''}>Projects</option>
+                <option value="event" ${item.category === 'event' ? 'selected' : ''}>Calendar / Possible Events</option>
                 <option value="document" ${item.category === 'document' ? 'selected' : ''}>Documents &amp; Expiry</option>
-                <option value="receipt" ${item.category === 'receipt' ? 'selected' : ''}>Receipts &amp; Food</option>
-                <option value="memo" ${item.category === 'memo' ? 'selected' : ''}>Glasses &amp; Memos</option>
+                <option value="medical" ${item.category === 'medical' ? 'selected' : ''}>Medical</option>
+                <option value="memo" ${item.category === 'memo' ? 'selected' : ''}>Notes</option>
+                <option value="receipt" ${item.category === 'receipt' ? 'selected' : ''}>Receipts</option>
+                <option value="travel" ${item.category === 'travel' ? 'selected' : ''}>Travels</option>
+                <option value="shopping" ${item.category === 'shopping' ? 'selected' : ''}>Shopping</option>
+                <option value="coupon" ${item.category === 'coupon' ? 'selected' : ''}>Coupons</option>
               </select>
             </div>
           </div>
@@ -1650,9 +1879,15 @@
 
   function bindStaticEvents() {
     document.getElementById('brandHomeBtn').onclick = () => setView('vault');
-    document.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.onclick = () => setView(btn.dataset.view);
-    });
+    document.getElementById('orgReorderTrigger').onclick = () => {
+      state.reorderMode = true;
+      updateNavCounts();
+    };
+    document.getElementById('orgReorderDoneBtn').onclick = () => {
+      state.reorderMode = false;
+      updateNavCounts();
+      showToast('Tab order saved.');
+    };
 
     document.getElementById('topbarAddBtn').onclick = () => openCaptureModal('upload');
     document.getElementById('topbarCameraBtn').onclick = () => openCaptureModal('camera');
@@ -1766,11 +2001,6 @@
       if (e.dataTransfer.files.length) processImageFiles(e.dataTransfer.files, { hintType: state.modalCaptureHint });
     };
 
-    document.getElementById('demoPillBtn').onclick = () => runDemoSample('pill');
-    document.getElementById('demoFlyerBtn').onclick = () => runDemoSample('flyer');
-    document.getElementById('demoInsuranceBtn').onclick = () => runDemoSample('insurance');
-    document.getElementById('demoReceiptBtn').onclick = () => runDemoSample('receipt');
-
     document.getElementById('startCameraBtn').onclick = startCamera;
     document.getElementById('stopCameraBtn').onclick = stopCamera;
     document.getElementById('snapPhotoBtn').onclick = snapCameraFrame;
@@ -1802,16 +2032,6 @@
       if (e.dataTransfer.files.length) {
         processImageFiles(e.dataTransfer.files, { sourceType: 'smart_glasses', captureDevice: 'Smart Glasses', extraTags: ['smart glasses'] });
       }
-    };
-
-    document.getElementById('simulateGlassesBatchBtn').onclick = async () => {
-      closeModal('captureModal');
-      await processDataUrlCapture(Samples.generatePillBottleImage('amoxicillin'), {
-        sourceType: 'smart_glasses', captureDevice: 'Smart Glasses', extraTags: ['smart glasses'], label: '[1/2] Reading pill bottle...'
-      });
-      await processDataUrlCapture(Samples.generateFairFlyerImage('autumn'), {
-        sourceType: 'smart_glasses', captureDevice: 'Smart Glasses', extraTags: ['smart glasses'], label: '[2/2] Reading fair flyer...'
-      });
     };
 
     document.getElementById('voiceDictateBtn').onclick = () => {
@@ -1948,16 +2168,16 @@
       e.target.value = '';
     };
 
-    document.getElementById('resetDemoBtn').onclick = async () => {
-      if (!confirm('Reset the vault back to the sample items?')) return;
-      const res = await DB.resetDemoData();
+    document.getElementById('clearVaultBtn').onclick = async () => {
+      if (!confirm('Clear all items from this browser vault? (Export a backup first if you want to keep them.)')) return;
+      const res = await DB.clearVault();
       state.items = res.items;
       state.medicalProfile = res.profile;
       state.chatMessages = [];
       closeModal('settingsModal');
       updateNavCounts();
       renderCurrentView();
-      showToast('Demo vault restored.');
+      showToast('Vault cleared.');
     };
   }
 
