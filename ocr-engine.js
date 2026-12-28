@@ -327,7 +327,17 @@
       .map((l) => l.trim())
       .filter((l) => l.length > 1);
 
-    let scores = { medical: 0, event: 0, document: 0, receipt: 0, memo: 0.5 };
+    let scores = {
+      medical: 0,
+      event: 0,
+      document: 0,
+      receipt: 0,
+      project: 0,
+      travel: 0,
+      shopping: 0,
+      coupon: 0,
+      memo: 0.5
+    };
 
     const medSignals = [
       [/\brx\s*#?|\brx\s*no/i, 5],
@@ -358,6 +368,8 @@
       [/\b(professional license|license\s*(?:no\.?|#|number)|lic\s*#|state board|department of consumer|department of health|board of|licensure|credential|certified|contractor|real estate|nursing|pharmacist license|cpa|bar number)\b/i, 5],
       [/\b(insurance|policy no|policy #|member id|group #|naic|insured|health plan|auto insurance|home insurance|life insurance)\b/i, 5],
       [/\b(vehicle registration|vin\b|license plate|dmv|registration confirmation|confirmation number)\b/i, 4.5],
+      [/\b(warranty|extended coverage|protection plan|serial number|proof of purchase)\b/i, 4.5],
+      [/\b(tax return|w-2|1099|deed|title|notary|contract|agreement|certificate)\b/i, 4.5],
       [/\b(date of expiration|expiration date|date of issue|valid through|valid thru|expires?|exp\.?\s*date)\b/i, 2.5]
     ];
     docSignals.forEach(([re, w]) => { if (re.test(combined)) scores.document += w; });
@@ -370,11 +382,32 @@
     ];
     receiptSignals.forEach(([re, w]) => { if (re.test(combined)) scores.receipt += w; });
 
+    const travelSignals = [
+      [/\b(boarding pass|flight|airline|departure|arrival|gate\b|seat\s*\d|itinerary|hotel|check-?in|check-?out|reservation|booking ref|airbnb|marriott|hilton|delta|united|american airlines|jetblue|southwest|rental car)\b/i, 5],
+      [/\b(airport|terminal|confirmation code|pnr|baggage)\b/i, 3.5]
+    ];
+    travelSignals.forEach(([re, w]) => { if (re.test(combined)) scores.travel += w; });
+
+    const couponSignals = [
+      [/\b(coupon|promo code|discount code|voucher|gift card|redeem|%\s*off|\$\d+\s*off|save\s*\$|buy one get one|bogo|valid until|offer expires)\b/i, 5.5]
+    ];
+    couponSignals.forEach(([re, w]) => { if (re.test(combined)) scores.coupon += w; });
+
+    const shoppingSignals = [
+      [/\b(add to cart|wishlist|sku|upc|model #|in stock|shipping|price tag|size\s*(?:s|m|l|xl|\d+)|amazon|target|walmart|costco|best buy|home depot|lowes)\b/i, 4]
+    ];
+    shoppingSignals.forEach(([re, w]) => { if (re.test(combined)) scores.shopping += w; });
+
+    const projectSignals = [
+      [/\b(paint|swatch|benjamin moore|sherwin|lumber|dimensions|measurement|blueprint|renovation|remodel|project|diy|wiring|schematic|specs|material list)\b/i, 4.5]
+    ];
+    projectSignals.forEach(([re, w]) => { if (re.test(combined)) scores.project += w; });
+
     if (hint === 'memo') scores.memo += 6;
 
     let category = 'memo';
     let bestScore = scores.memo;
-    for (const key of ['medical', 'event', 'document', 'receipt']) {
+    for (const key of ['medical', 'event', 'document', 'coupon', 'travel', 'receipt', 'shopping', 'project']) {
       if (scores[key] > bestScore) {
         bestScore = scores[key];
         category = key;
@@ -384,6 +417,10 @@
     if (category === 'medical') return buildMedicalResults(text, lines);
     if (category === 'event') return [buildEventResult(text, lines)];
     if (category === 'document') return [buildDocumentResult(text, lines, lower)];
+    if (category === 'coupon') return [buildCouponResult(text, lines)];
+    if (category === 'travel') return [buildTravelResult(text, lines)];
+    if (category === 'shopping') return [buildShoppingResult(text, lines)];
+    if (category === 'project') return [buildProjectResult(text, lines)];
     if (category === 'receipt') return [buildReceiptResult(text, lines)];
     return [buildMemoResult(text, lines, options)];
   }
@@ -507,6 +544,8 @@
     else if (/home insurance|homeowner/i.test(lower)) docSubType = 'Home Insurance';
     else if (/auto insurance|vehicle.*policy|insured driver/i.test(lower)) docSubType = 'Auto Insurance';
     else if (/life insurance/i.test(lower)) docSubType = 'Life Insurance';
+    else if (/warranty|protection plan/i.test(lower)) docSubType = 'Warranty';
+    else if (/tax|w-2|1099|deed|notary|contract/i.test(lower)) docSubType = 'Legal / Tax';
     else if (/registration|confirmation/i.test(lower)) docSubType = 'Registration';
 
     // Try ICAO Passport MRZ first (super reliable!)
@@ -613,6 +652,82 @@
         receiptDate,
         receiptCategory: isFood ? 'Food' : 'Shopping',
         paymentMethod: payMatch ? payMatch[1].trim() : ''
+      }
+    };
+  }
+
+  function buildCouponResult(text, lines) {
+    const store = toTitleCase(lines[0] || 'Store Coupon').slice(0, 48);
+    const offerMatch = text.match(/(\d+%\s*off|\$\d+(?:\.\d{2})?\s*off|buy one get one|bogo|free [a-z ]{3,22})/i);
+    const codeMatch = text.match(/(?:code|promo|coupon)\s*[:#\-]?\s*([A-Z0-9\-]{4,20})/i);
+    const expContext = text.match(/(?:expir(?:es|ation)|valid\s*(?:thru|through|until)|ends)\s*[:\-]?\s*([^\n]{4,28})/i);
+    const expiryDate = parseDateString(expContext ? expContext[1] : '') || '';
+    return {
+      category: 'coupon',
+      title: offerMatch ? `${store} — ${toTitleCase(offerMatch[1])}` : store,
+      ocrText: text,
+      routingReason: 'Detected coupon/promo offer — routed to Coupons',
+      tags: ['coupon', store.toLowerCase()],
+      extracted: {
+        store,
+        offer: offerMatch ? offerMatch[1].trim() : lines.slice(0, 2).join(' · '),
+        promoCode: codeMatch ? codeMatch[1].trim() : '',
+        expiryDate,
+        summary: lines.slice(0, 3).join(' · ').slice(0, 140)
+      }
+    };
+  }
+
+  function buildTravelResult(text, lines) {
+    const title = toTitleCase(lines[0] || 'Travel Confirmation').slice(0, 56);
+    const confMatch = text.match(/(?:confirmation|booking|record locator|pnr|res(?:ervation)?)\s*(?:#|no\.?|code)?\s*[:\-]?\s*([A-Z0-9\-]{5,18})/i);
+    const travelDate = parseDateString(text);
+    return {
+      category: 'travel',
+      title,
+      ocrText: text,
+      routingReason: 'Detected travel itinerary / confirmation — routed to Travels',
+      tags: ['travel'],
+      extracted: {
+        provider: toTitleCase(lines[0] || ''),
+        confirmationNumber: confMatch ? confMatch[1].trim() : '',
+        travelDate,
+        destination: lines[1] ? toTitleCase(lines[1].slice(0, 48)) : '',
+        summary: lines.slice(0, 3).join(' · ').slice(0, 150)
+      }
+    };
+  }
+
+  function buildShoppingResult(text, lines) {
+    const item = toTitleCase(lines[0] || 'Shopping Item').slice(0, 56);
+    const priceMatch = text.match(/\$\s*(\d{1,5}(?:\.\d{2})?)/);
+    return {
+      category: 'shopping',
+      title: item,
+      ocrText: text,
+      routingReason: 'Detected product / shopping item — routed to Shopping',
+      tags: ['shopping'],
+      extracted: {
+        productName: item,
+        store: '',
+        price: priceMatch ? parseFloat(priceMatch[1]) : 0,
+        summary: lines.slice(0, 3).join(' · ').slice(0, 140)
+      }
+    };
+  }
+
+  function buildProjectResult(text, lines) {
+    const title = toTitleCase(lines[0] || 'Project Reference').slice(0, 56);
+    return {
+      category: 'project',
+      title,
+      ocrText: text,
+      routingReason: 'Detected project / DIY reference — routed to Projects',
+      tags: ['project'],
+      extracted: {
+        projectName: title,
+        status: 'Active',
+        summary: lines.slice(0, 3).join(' · ').slice(0, 160)
       }
     };
   }
@@ -780,7 +895,7 @@ CRITICAL RULES:
   "suggestedRotationDeg": 0,
   "items": [
     {
-      "category": "medical" | "event" | "document" | "receipt" | "memo",
+      "category": "medical" | "event" | "document" | "receipt" | "project" | "travel" | "shopping" | "coupon" | "memo",
       "title": "concise clear title (e.g. 'Jane Doe\\'s Passport' or 'Lisinopril 10 mg Tablets')",
       "ocrText": "clean transcription of readable text for THIS item",
       "routingReason": "short 1-sentence reason",
@@ -798,8 +913,12 @@ CRITICAL RULES:
 4. "extracted" fields by category:
    - "medical": { medicationName, dosage, instructions, rxNumber, prescriber, pharmacy, quantity, refillsRemaining, fillDate ("YYYY-MM-DD" or ""), expiryDate ("YYYY-MM-DD" or ""), warnings (string[]), active: true }
    - "event": { eventName, eventDate ("YYYY-MM-DD"), eventDateEnd ("YYYY-MM-DD"), dateDisplay, eventTime, location, price, website, rsvpStatus: "possible" }
-   - "document": { docSubType ("Passport"|"Driver's License"|"ID Card"|"Professional License"|"Vehicle Registration"|"Health Insurance"|"Home Insurance"|"Auto Insurance"|"Life Insurance"|"Registration"), holderName, issuer, documentNumber, expiryDate ("YYYY-MM-DD" or ""), summary }
+   - "document": { docSubType ("Passport"|"Driver's License"|"ID Card"|"Professional License"|"Vehicle Registration"|"Health Insurance"|"Home Insurance"|"Auto Insurance"|"Life Insurance"|"Warranty"|"Registration"|"Legal / Tax"|"Other"), holderName, issuer, documentNumber, expiryDate ("YYYY-MM-DD" or ""), summary }
    - "receipt": { merchant, totalAmount (number), currency: "USD", receiptDate ("YYYY-MM-DD"), receiptCategory ("Food"|"Shopping"|"Travel"|"Other"), paymentMethod }
+   - "project": { projectName, status ("Active"|"Planned"|"Done"), summary }
+   - "travel": { provider, destination, travelDate ("YYYY-MM-DD" or ""), confirmationNumber, summary }
+   - "shopping": { productName, store, price (number), summary }
+   - "coupon": { store, offer, promoCode, expiryDate ("YYYY-MM-DD" or ""), summary }
    - "memo": { summary, actionLinks: [] }
 5. Set "suggestedRotationDeg" to 0, 90, 180, or 270 (clockwise degrees needed to turn the photo upright).
 ${textHint ? 'User hint: ' + textHint : ''}`;
