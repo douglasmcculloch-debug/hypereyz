@@ -1,0 +1,16 @@
+{
+  "name": "HyperEyz — Intelligent Visual Vault",
+  "short_name": "HyperEyz",
+  "description": "Intelligent visual vault that organizes screenshots, camera photos, smart glasses captures, pill bottles, flyers, and documents.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e6eef7",
+  "theme_color": "#435e2e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
