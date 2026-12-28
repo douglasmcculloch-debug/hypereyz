@@ -7,7 +7,7 @@
   <meta name="description" content="A calm, intelligent visual vault that organizes screenshots, camera photos, smart glasses captures, pill bottles, flyers, and documents." />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body data-palette="mist">
   <div class="site-shell">
@@ -32,7 +32,7 @@
       </div>
     </div>
 
-    <!-- Clean Editorial Top Navigation -->
+    <!-- Clean Editorial Top Header -->
     <header class="site-header">
       <div class="header-inner">
         <button type="button" class="brand-btn" id="brandHomeBtn">
@@ -42,16 +42,6 @@
           </svg>
           <span class="brand-wordmark">HyperEyz</span>
         </button>
-
-        <nav class="top-nav" id="topNav" aria-label="Primary">
-          <button type="button" class="nav-tab active" data-view="vault">Vault <span class="tab-count" id="badge-vault"></span></button>
-          <button type="button" class="nav-tab" data-view="medical">Medical <span class="tab-count" id="badge-medical"></span></button>
-          <button type="button" class="nav-tab" data-view="events">Events <span class="tab-count" id="badge-events"></span></button>
-          <button type="button" class="nav-tab" data-view="documents">Documents <span class="tab-count" id="badge-documents"></span></button>
-          <button type="button" class="nav-tab" data-view="receipts">Receipts <span class="tab-count" id="badge-receipts"></span></button>
-          <button type="button" class="nav-tab" data-view="glasses">Glasses &amp; Memos <span class="tab-count" id="badge-glasses"></span></button>
-          <button type="button" class="nav-tab" data-view="assistant">Ask AI</button>
-        </nav>
 
         <div class="header-actions">
           <div class="search-field">
@@ -74,6 +64,18 @@
             </svg>
           </button>
           <button type="button" class="btn btn-primary" id="topbarAddBtn">+ Add</button>
+        </div>
+      </div>
+
+      <!-- Reorderable Icon-Above-Label Organization Tab Dock -->
+      <div class="org-dock-wrap" id="orgDockWrap">
+        <div class="org-reorder-bar hidden" id="orgReorderBar">
+          <span>Drag to reorder</span>
+          <button type="button" class="reorder-done-btn" id="orgReorderDoneBtn">Done</button>
+        </div>
+        <div class="org-dock-inner">
+          <nav class="org-tabs" id="orgTabs" aria-label="Organization categories"></nav>
+          <button type="button" class="org-reorder-trigger" id="orgReorderTrigger" title="Reorder organization tabs">Reorder</button>
         </div>
       </div>
     </header>
@@ -142,17 +144,6 @@
             <div class="dropzone-title">Drop images here or <span class="text-link">browse files</span></div>
             <div class="dropzone-sub">JPG, PNG, WebP · Single or multi-file batch · Or paste with Ctrl+V</div>
           </div>
-
-          <div class="sample-links-row">
-            <span>Test live OCR:</span>
-            <button type="button" class="inline-link" id="demoPillBtn">Pill Bottle</button>
-            <span>·</span>
-            <button type="button" class="inline-link" id="demoFlyerBtn">Town Fair Flyer</button>
-            <span>·</span>
-            <button type="button" class="inline-link" id="demoInsuranceBtn">Insurance Card</button>
-            <span>·</span>
-            <button type="button" class="inline-link" id="demoReceiptBtn">Receipt</button>
-          </div>
         </div>
 
         <!-- Live Camera -->
@@ -189,9 +180,6 @@
             <input type="file" id="glassesFileInput" accept="image/*" multiple hidden />
             <div class="dropzone-title">Drop smart glasses batch or <span class="text-link">select multiple images</span></div>
             <div class="dropzone-sub">Tagged automatically as Smart Glasses POV</div>
-          </div>
-          <div class="sample-links-row" style="justify-content:flex-end">
-            <button type="button" class="inline-link" id="simulateGlassesBatchBtn">Simulate 2-photo glasses sync (Pill Bottle + Fair Flyer)</button>
           </div>
         </div>
 
@@ -302,7 +290,7 @@
               Import Backup
               <input type="file" id="importBackupInput" accept="application/json" hidden />
             </label>
-            <button type="button" class="btn btn-ghost btn-sm" id="resetDemoBtn">Reset Demo Data</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearVaultBtn">Clear All Items</button>
           </div>
 
           <div class="form-actions">
@@ -320,10 +308,9 @@
   <!-- Print-Only Medical Summary -->
   <div class="print-only-sheet" id="printMedicalSheet"></div>
 
-  <script src="sample-generator.js?v=7"></script>
-  <script src="db.js?v=7"></script>
-  <script src="ocr-engine.js?v=7"></script>
-  <script src="assistant.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="db.js?v=9"></script>
+  <script src="ocr-engine.js?v=9"></script>
+  <script src="assistant.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
